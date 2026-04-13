@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Intermediate Result by Name</title>
+  <style>
+    :root {
+      --bg-1: #f7f3eb;
+      --bg-2: #efe6d8;
+      --ink: #1a1a1a;
+      --muted: #5a5a5a;
+      --accent: #0d6f63;
+      --accent-2: #cb4b16;
+      --card: #fffaf3;
+      --line: #d9cdb7;
+      --ok: #2e7d32;
+      --warn: #9a3412;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 10% 20%, rgba(13, 111, 99, 0.10), transparent 35%),
+        radial-gradient(circle at 90% 0%, rgba(203, 75, 22, 0.10), transparent 32%),
+        linear-gradient(180deg, var(--bg-1), var(--bg-2));
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      animation: rise 400ms ease-out;
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.5rem, 2.5vw, 2.2rem);
+      letter-spacing: 0.3px;
+    }
+
+    .subtitle {
+      margin: 0 0 18px;
+      color: var(--muted);
+    }
+
+    .panel {
+      background: color-mix(in srgb, var(--card) 95%, white);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+      margin-bottom: 14px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.8fr 0.8fr auto;
+      gap: 10px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-size: 14px;
+      background: #fff;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(13, 111, 99, 0.15);
+    }
+
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      background: linear-gradient(135deg, var(--accent), #0b5f55);
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.7;
+      cursor: progress;
+    }
+
+    .hint { color: var(--muted); font-size: 13px; margin-top: 8px; }
+    .status { font-size: 14px; margin: 4px 0 10px; min-height: 20px; }
+    .status.ok { color: var(--ok); }
+    .status.warn { color: var(--warn); }
+
+    .stats {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+
+    thead {
+      background: #f6eee1;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid #eee2cf;
+      font-size: 14px;
+    }
+
+    tbody tr:hover {
+      background: #fff8ec;
+    }
+
+    .small {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    @media (max-width: 780px) {
+      .grid, .grid-2 {
+        grid-template-columns: 1fr;
+      }
+
+      th, td { font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Intermediate Result by Name</h1>
+    <p class="subtitle">Load all pages once, then search instantly by name or hall ticket.</p>
+
+    <div class="panel">
+      <div class="grid">
+        <select id="examYear" aria-label="Intermediate year">
+          <option value="2" selected>2nd Year</option>
+          <option value="1">1st Year</option>
+        </select>
+        <input id="sourceName" placeholder="Source query for remote pages" value="" />
+        <input id="maxPages" type="number" min="1" max="1000" value="300" />
+        <button id="loadBtn">Load All Pages</button>
+      </div>
+      <p class="hint">Max pages protects from infinite pagination. Increase only if needed.</p>
+      <div id="status" class="status"></div>
+    </div>
+
+    <div class="panel">
+      <div class="grid-2">
+        <input id="nameFilter" placeholder="Search in loaded data by student name" />
+        <input id="hallFilter" placeholder="Search by hall ticket" />
+      </div>
+      <div class="stats">
+        <span id="totalLoaded">Loaded: 0</span>
+        <span id="pagesFetched">Pages fetched: 0</span>
+        <span id="visibleRows">Visible rows: 0</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 52%">Student Name</th>
+            <th style="width: 28%">Hall Ticket</th>
+            <th style="width: 20%">Action</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+      <div class="small">Action link opens the official result page with the selected hall ticket.</div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      rows: [],
+      pagesFetched: 0,
+      query: '',
+      year: '2'
+    };
+
+    const examYearEl = document.getElementById('examYear');
+    const sourceNameEl = document.getElementById('sourceName');
+    const maxPagesEl = document.getElementById('maxPages');
+    const loadBtn = document.getElementById('loadBtn');
+    const statusEl = document.getElementById('status');
+    const nameFilterEl = document.getElementById('nameFilter');
+    const hallFilterEl = document.getElementById('hallFilter');
+    const tableBody = document.getElementById('tableBody');
+    const totalLoadedEl = document.getElementById('totalLoaded');
+    const pagesFetchedEl = document.getElementById('pagesFetched');
+    const visibleRowsEl = document.getElementById('visibleRows');
+
+    function setStatus(text, kind = '') {
+      statusEl.textContent = text;
+      statusEl.className = `status ${kind}`;
+    }
+
+    function buildResultUrl(hallTicket, year) {
+      const path = year === '2'
+        ? 'Inter-2nd-Year-Exam-Results-2026.asp'
+        : 'Inter-1st-Year-Exam-Results-2026.asp';
+      return `https://www.manabadi.co.in/results/TS/${path}?htno=${encodeURIComponent(hallTicket)}`;
+    }
+
+    function getFilteredRows() {
+      const nameFilter = nameFilterEl.value.trim().toLowerCase();
+      const hallFilter = hallFilterEl.value.trim().toLowerCase();
+
+      return state.rows.filter((row) => {
+        const byName = !nameFilter || row.name.toLowerCase().includes(nameFilter);
+        const byHall = !hallFilter || row.hallTicket.toLowerCase().includes(hallFilter);
+        return byName && byHall;
+      });
+    }
+
+    function renderRows() {
+      const rows = getFilteredRows();
+      tableBody.innerHTML = '';
+
+      for (const row of rows) {
+        const tr = document.createElement('tr');
+
+        const nameTd = document.createElement('td');
+        nameTd.textContent = row.name;
+
+        const hallTd = document.createElement('td');
+        hallTd.textContent = row.hallTicket;
+
+        const actionTd = document.createElement('td');
+        const a = document.createElement('a');
+        a.href = buildResultUrl(row.hallTicket, state.year);
+        a.target = '_blank';
+        a.rel = 'noreferrer noopener';
+        a.textContent = 'Open Result';
+        actionTd.appendChild(a);
+
+        tr.appendChild(nameTd);
+        tr.appendChild(hallTd);
+        tr.appendChild(actionTd);
+        tableBody.appendChild(tr);
+      }
+
+      totalLoadedEl.textContent = `Loaded: ${state.rows.length}`;
+      pagesFetchedEl.textContent = `Pages fetched: ${state.pagesFetched}`;
+      visibleRowsEl.textContent = `Visible rows: ${rows.length}`;
+    }
+
+    async function loadAllPages() {
+      const sourceName = sourceNameEl.value.trim();
+      const maxPages = maxPagesEl.value.trim() || '300';
+      const year = examYearEl.value === '1' ? '1' : '2';
+
+      if (!sourceName) {
+        setStatus('Enter source query first.', 'warn');
+        return;
+      }
+
+      loadBtn.disabled = true;
+      setStatus('Loading pages from server...', '');
+
+      try {
+        const resp = await fetch(`/api/search?year=${encodeURIComponent(year)}&name=${encodeURIComponent(sourceName)}&maxPages=${encodeURIComponent(maxPages)}`);
+        const payload = await resp.json();
+
+        if (!resp.ok) {
+          throw new Error(payload.message || payload.error || `HTTP ${resp.status}`);
+        }
+
+        state.rows = payload.data || [];
+        state.pagesFetched = payload.pagesFetched || 0;
+        state.query = payload.query || sourceName;
+        state.year = payload.year || year;
+
+        renderRows();
+
+        if (state.rows.length === 0) {
+          setStatus('Loaded successfully, but no rows were found.', 'warn');
+        } else {
+          const yearLabel = state.year === '2' ? '2nd Year' : '1st Year';
+          setStatus(`Loaded ${state.rows.length} rows from ${state.pagesFetched} page(s) for "${state.query}" (${yearLabel}).`, 'ok');
+        }
+      } catch (err) {
+        setStatus(`Failed: ${err.message || err}`, 'warn');
+      } finally {
+        loadBtn.disabled = false;
+      }
+    }
+
+    loadBtn.addEventListener('click', loadAllPages);
+    nameFilterEl.addEventListener('input', renderRows);
+    hallFilterEl.addEventListener('input', renderRows);
+
+    renderRows();
+  </script>
+</body>
+</html>
